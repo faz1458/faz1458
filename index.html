@@ -2389,128 +2389,258 @@
 
 
 
+
                 // 同期処理
                 {
                     let syncTimer = null;
+                    let syncEnabled = false;
 
-                    function forceSync() {
+                    function waitMetadataWithTimeout(audio) {
+                        if (audio.error || audio.readyState >= 1) {
+                            return Promise.resolve();
+                        }
 
-                        if (masterAudio.paused || masterAudio.seeking) return;
+                        return new Promise(resolve => {
+                            const finish = () => {
+                                cleanup();
+                                resolve();
+                            };
 
-                        const syncVersion = group._syncVersion || 0;
-                        const masterTime = masterAudio.currentTime;
+                            const timer = setTimeout(finish, 10000);
 
-                        audios.forEach(async audio => {
+                            const cleanup = () => {
+                                clearTimeout(timer);
+                                audio.removeEventListener("loadedmetadata", finish);
+                                audio.removeEventListener("error", finish);
+                            };
 
-                            if (audio === masterAudio) return;
-                            if (audio.seeking) return;
+                            audio.addEventListener("loadedmetadata", finish, { once: true });
+                            audio.addEventListener("error", finish, { once: true });
 
-                            // 停止している音源は、位置合わせして再開
-                            if (audio.paused || audio.ended) {
+                            if (audio.networkState === HTMLMediaElement.NETWORK_EMPTY) {
+                                audio.load();
+                            }
+                        });
+                    }
 
-                                if (audio._syncRestarting) return;
+                    function seekWithTimeout(audio, targetTime) {
+                        let target = Math.max(0, targetTime);
 
-                                audio._syncRestarting = true;
+                        if (Number.isFinite(audio.duration) && audio.duration > 0) {
+                            target = Math.min(target, Math.max(0, audio.duration - 0.05));
+                        }
 
-                                try {
+                        if (Math.abs(audio.currentTime - target) < 0.015) {
+                            return Promise.resolve();
+                        }
 
-                                    await waitForMetadata(audio);
+                        return new Promise(resolve => {
+                            const finish = () => {
+                                cleanup();
+                                resolve();
+                            };
 
-                                    if (syncVersion !== (group._syncVersion || 0)) return;
-                                    if (masterAudio.paused || masterAudio.seeking) return;
+                            const timer = setTimeout(finish, 3000);
 
-                                    await seekAudio(audio, masterAudio.currentTime);
+                            const cleanup = () => {
+                                clearTimeout(timer);
+                                audio.removeEventListener("seeked", finish);
+                                audio.removeEventListener("error", finish);
+                                audio.removeEventListener("emptied", finish);
+                            };
 
-                                    if (syncVersion !== (group._syncVersion || 0)) return;
-                                    if (masterAudio.paused || masterAudio.seeking) return;
+                            audio.addEventListener("seeked", finish);
+                            audio.addEventListener("error", finish);
+                            audio.addEventListener("emptied", finish);
 
-                                    audio.playbackRate = 1;
-                                    await audio.play();
-
-                                } catch (error) {
-
-                                    if (error.name !== "AbortError") {
-                                        console.error(
-                                            "停止した追加音源の再開に失敗:",
-                                            audio.currentSrc,
-                                            error
-                                        );
-                                    }
-
-                                } finally {
-
-                                    audio._syncRestarting = false;
-                                }
-
+                            try {
+                                audio.currentTime = target;
+                            } catch (error) {
+                                finish();
                                 return;
                             }
 
-                            // 読み込み途中なら次回の確認を待つ
+                            if (!audio.seeking) {
+                                finish();
+                            }
+                        });
+                    }
+
+                    async function restartTrack(audio) {
+                        if (audio._syncRestarting) return;
+
+                        const now = performance.now();
+                        if (now < (audio._syncRetryAfter || 0)) return;
+
+                        if (
+                            Number.isFinite(audio.duration) &&
+                            audio.duration > 0 &&
+                            !masterAudio.loop &&
+                            masterAudio.currentTime >= audio.duration - 0.05
+                        ) {
+                            return;
+                        }
+
+                        audio._syncRestarting = true;
+                        audio._syncRetryAfter = now + 2000;
+
+                        try {
+                            audio.preload = "auto";
+
+                            await Promise.race([
+                                getInstrumentAudioGraph(audio).context.resume().catch(() => { }),
+                                new Promise(resolve => setTimeout(resolve, 1000))
+                            ]);
+
+                            await waitMetadataWithTimeout(audio);
+
+                            if (!syncEnabled || masterAudio.paused || masterAudio.seeking) return;
+
+                            if (Math.abs(masterAudio.currentTime - audio.currentTime) > 0.08) {
+                                await seekWithTimeout(audio, masterAudio.currentTime);
+                            }
+
+                            if (!syncEnabled || masterAudio.paused) return;
+
+                            audio.playbackRate = 1;
+
+                            await Promise.race([
+                                audio.play(),
+                                new Promise(resolve => setTimeout(resolve, 4000))
+                            ]);
+
+                            audio._syncLastObservedTime = audio.currentTime;
+                            audio._syncLastProgressAt = performance.now();
+
+                        } catch (error) {
+                            if (error.name !== "AbortError") {
+                                console.error(
+                                    "停止した追加音源の再開に失敗:",
+                                    audio.currentSrc,
+                                    error
+                                );
+                            }
+                            audio._syncRetryAfter = performance.now() + 3000;
+
+                        } finally {
+                            audio._syncRestarting = false;
+                        }
+                    }
+
+                    function forceSync() {
+                        if (!syncEnabled || masterAudio.paused || masterAudio.seeking || masterAudio.ended) return;
+
+                        const now = performance.now();
+                        const masterTime = masterAudio.currentTime;
+
+                        audios.forEach(audio => {
+                            if (audio === masterAudio) return;
+
+                            if (audio.paused || audio.ended) {
+                                restartTrack(audio);
+                                return;
+                            }
+
+                            if (audio.seeking) return;
+
+                            const lastObserved = audio._syncLastObservedTime;
+
+                            if (
+                                lastObserved === undefined ||
+                                Math.abs(audio.currentTime - lastObserved) > 0.01
+                            ) {
+                                audio._syncLastObservedTime = audio.currentTime;
+                                audio._syncLastProgressAt = now;
+                            } else if (now - (audio._syncLastProgressAt || now) > 3000) {
+                                audio._syncLastProgressAt = now;
+                                restartTrack(audio);
+                                return;
+                            }
+
                             if (audio.readyState < 2) return;
 
-                            // ずれを検出したら即座に位置を修正
                             const difference = masterTime - audio.currentTime;
+                            const absDifference = Math.abs(difference);
 
-                            if (Math.abs(difference) >= 0.01) {
+                            if (absDifference < 0.025) {
                                 audio.playbackRate = 1;
-                                audio.currentTime = masterTime;
-                            } else {
+                            } else if (absDifference <= 0.4) {
+                                audio.playbackRate = Math.max(
+                                    0.97,
+                                    Math.min(1.03, 1 + difference * 0.25)
+                                );
+                            } else if (
+                                audio.readyState >= 3 &&
+                                now - (audio._syncLastSeekAt || 0) > 2000
+                            ) {
+                                audio._syncLastSeekAt = now;
                                 audio.playbackRate = 1;
+                                seekWithTimeout(audio, masterTime);
                             }
                         });
                     }
 
                     function startSync() {
+                        syncEnabled = true;
 
-                        if (syncTimer !== null) return;
+                        if (group._seekWatchdog) {
+                            clearTimeout(group._seekWatchdog);
+                            group._seekWatchdog = null;
+                        }
 
-                        // 監視開始時点の再生位置を記録
                         const now = performance.now();
 
                         audios.forEach(audio => {
+                            audio.preload = "auto";
                             if (audio === masterAudio) return;
-
                             audio._syncLastObservedTime = audio.currentTime;
                             audio._syncLastProgressAt = now;
-                            audio._syncRetryAfter = 0;
                         });
 
-                        syncTimer = setInterval(() => {
+                        if (syncTimer !== null) return;
 
-                            if (masterAudio.paused || masterAudio.seeking) {
-                                stopSync();
+                        syncTimer = setInterval(() => {
+                            if (!group.isConnected) {
+                                clearInterval(syncTimer);
+                                syncTimer = null;
+                                syncEnabled = false;
                                 return;
                             }
 
                             forceSync();
-
-                        }, 100);
+                        }, 250);
                     }
 
                     function stopSync() {
-
-                        // 実行中の非同期同期処理を無効化
+                        syncEnabled = false;
                         group._syncVersion = (group._syncVersion || 0) + 1;
-
-                        if (syncTimer !== null) {
-                            clearInterval(syncTimer);
-                            syncTimer = null;
-                        }
 
                         audios.forEach(audio => {
                             audio.playbackRate = 1;
                         });
                     }
 
+                    function scheduleSyncWatchdog() {
+                        if (group._seekWatchdog) {
+                            clearTimeout(group._seekWatchdog);
+                        }
+
+                        group._seekWatchdog = setTimeout(() => {
+                            group._seekWatchdog = null;
+                            if (group.isConnected && !masterAudio.paused && !masterAudio.ended) {
+                                startSync();
+                            }
+                        }, 4000);
+                    }
+
                     group._startSync = startSync;
                     group._stopSync = stopSync;
-
-                    // 以下のイベントリスナーは現在のまま残す
 
                     masterAudio.addEventListener("play", () => {
 
                         if (group._starting) return;
 
+                        scheduleSyncWatchdog();
                         bar.startOthersFromMaster(group);
                     });
 
@@ -2541,30 +2671,34 @@
                                 audio.pause();
                             }
                         });
+
+                        scheduleSyncWatchdog();
                     });
 
                     masterAudio.addEventListener("seeked", async () => {
 
                         try {
 
-                            const synchronized = await bar.synchronizeGroup(
-                                group,
-                                masterAudio.currentTime,
-                                true
-                            );
-
-                            if (synchronized && !masterAudio.paused) {
-                                startSync();
-                            }
+                            await Promise.race([
+                                bar.synchronizeGroup(
+                                    group,
+                                    masterAudio.currentTime,
+                                    true
+                                ),
+                                new Promise(resolve => setTimeout(resolve, 4000))
+                            ]);
 
                         } catch (error) {
                             console.error(
                                 "シーク後の同期に失敗:",
                                 error
                             );
+                        } finally {
+                            if (!masterAudio.paused && !masterAudio.ended) {
+                                startSync();
+                            }
+                            bar.updateBar();
                         }
-
-                        bar.updateBar();
                     });
 
                     masterAudio.addEventListener("timeupdate", () => {
@@ -2590,8 +2724,8 @@
                         }
                     });
 
-
                 }
+                
             });
 
             // 通常の音源プレーヤーを初期化
