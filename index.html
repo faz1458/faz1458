@@ -464,6 +464,7 @@
             <p>天鳳五段。鳳凰卓行きたい。四麻オンリー。<br>不定期、限定公開で配信してます。配信する時はTwitterの鍵垢で告知してます。</p>
             <h2>配信アーカイブ</h2>
             <p>全部載せときます。</p>
+            <p>2026/12/11：<a href="https://youtube.com/live/zg0S9Wt6obY?feature=share" target="_blank" rel="noopener noreferrer">https://youtube.com/live/zg0S9Wt6obY?feature=share</a></p>
             <p>2026/11/20：<a href="https://youtube.com/live/1nQngf3p6k4?feature=share" target="_blank" rel="noopener noreferrer">https://youtube.com/live/1nQngf3p6k4?feature=share</a></p>
             <p>2026/08/28：<a href="https://youtube.com/live/s5p-soe0xU0?feature=share" target="_blank" rel="noopener noreferrer">https://youtube.com/live/s5p-soe0xU0?feature=share</a></p>
             <p>2026/08/26：<a href="https://youtube.com/live/hPohqHdmYVA?feature=share" target="_blank" rel="noopener noreferrer">https://youtube.com/live/hPohqHdmYVA?feature=share</a></p>
@@ -499,6 +500,7 @@
         <div id="shogi-content" hidden>
             <p>将棋ウォーズ二段。三段が遠い。向かい飛車、筋違い角をメインに。<br>不定期、限定公開で配信してます。配信する時はTwitterの鍵垢で告知してます。</p>
             <h2>配信アーカイブ</h2>
+            <p>2026/12/12：<a href="https://youtube.com/live/J550xmwvdSE?feature=share" target="_blank" rel="noopener noreferrer">https://youtube.com/live/J550xmwvdSE?feature=share</a></p>
             <p>2026/11/24：<a href="https://youtube.com/live/QWZKm7_MjpI?feature=share" target="_blank" rel="noopener noreferrer">https://youtube.com/live/QWZKm7_MjpI?feature=share</a></p>
             <p>2026/11/11：<a href="https://youtube.com/live/hvdPDVz8nB8?feature=share" target="_blank" rel="noopener noreferrer">https://youtube.com/live/hvdPDVz8nB8?feature=share</a></p>
 
@@ -1383,9 +1385,6 @@
 
         function initializeAudioPlayers(container = document) {
 
-            let playbackBar = document.getElementById("floating-audio-player");
-
-
             // メタデータの読み込みを待つ
             function waitForMetadata(audio) {
                 if (audio.error) {
@@ -1458,12 +1457,44 @@
                 });
             }
 
-            // 固定再生バーを作成
-            if (!playbackBar) {
-                playbackBar = document.createElement("div");
-                playbackBar.id = "floating-audio-player";
+            function getGroupAudios(group) {
+                return Array.from(
+                    group.querySelectorAll(
+                        'audio[data-instrument-audio="true"]'
+                    )
+                );
+            }
 
-                Object.assign(playbackBar.style, {
+            function getGroupMaster(group) {
+                return group.querySelector(
+                    'audio[data-instrument-master="true"]'
+                );
+            }
+
+            // グループ以外の音源を停止
+            function stopOtherAudio(group) {
+                document.querySelectorAll("audio").forEach(audio => {
+                    if (!group.contains(audio)) {
+                        audio.pause();
+                        audio.currentTime = 0;
+                    }
+                });
+            }
+
+            // ---------- 固定再生バー ----------
+            let bar = document.getElementById("floating-audio-player");
+
+            if (bar && bar.dataset.simplePlayer !== "true") {
+                bar.remove();
+                bar = null;
+            }
+
+            if (!bar) {
+                bar = document.createElement("div");
+                bar.id = "floating-audio-player";
+                bar.dataset.simplePlayer = "true";
+
+                Object.assign(bar.style, {
                     position: "fixed",
                     bottom: "15px",
                     left: "50%",
@@ -1485,7 +1516,7 @@
                 });
 
                 const fileNameLabel = document.createElement("span");
-
+                fileNameLabel.dataset.role = "label";
                 Object.assign(fileNameLabel.style, {
                     fontSize: "11px",
                     maxWidth: "75px",
@@ -1498,16 +1529,17 @@
 
                 const playButton = document.createElement("button");
                 playButton.type = "button";
+                playButton.dataset.role = "play";
                 playButton.textContent = "▶";
                 playButton.style.cursor = "pointer";
                 playButton.style.padding = "4px";
 
                 const seekBar = document.createElement("input");
                 seekBar.type = "range";
+                seekBar.dataset.role = "seek";
                 seekBar.min = "0";
                 seekBar.max = "1000";
                 seekBar.value = "0";
-
                 Object.assign(seekBar.style, {
                     flex: "1",
                     width: "0",
@@ -1516,8 +1548,8 @@
                 });
 
                 const timeLabel = document.createElement("span");
+                timeLabel.dataset.role = "time";
                 timeLabel.textContent = "0:00 / 0:00";
-
                 Object.assign(timeLabel.style, {
                     fontSize: "10px",
                     whiteSpace: "nowrap",
@@ -1526,11 +1558,11 @@
 
                 const volumeBar = document.createElement("input");
                 volumeBar.type = "range";
+                volumeBar.dataset.role = "volume";
                 volumeBar.min = "0";
                 volumeBar.max = "1";
                 volumeBar.step = "0.01";
                 volumeBar.value = "1";
-
                 Object.assign(volumeBar.style, {
                     width: "40px",
                     flexShrink: "0",
@@ -1539,8 +1571,8 @@
 
                 const loopButton = document.createElement("button");
                 loopButton.type = "button";
+                loopButton.dataset.role = "loop";
                 loopButton.textContent = "🔁";
-
                 Object.assign(loopButton.style, {
                     cursor: "pointer",
                     padding: "4px",
@@ -1553,8 +1585,8 @@
 
                 const closeButton = document.createElement("button");
                 closeButton.type = "button";
+                closeButton.dataset.role = "close";
                 closeButton.textContent = "✕";
-
                 Object.assign(closeButton.style, {
                     position: "absolute",
                     top: "-32px",
@@ -1574,7 +1606,7 @@
                     boxShadow: "0 2px 5px rgba(0,0,0,0.3)"
                 });
 
-                playbackBar.append(
+                bar.append(
                     fileNameLabel,
                     playButton,
                     seekBar,
@@ -1583,520 +1615,294 @@
                     loopButton,
                     closeButton
                 );
+                document.body.appendChild(bar);
 
-                document.body.appendChild(playbackBar);
+                playButton.addEventListener("click", () => bar._handlers?.togglePlay());
+                seekBar.addEventListener("input", () => bar._handlers?.seek(Number(seekBar.value)));
+                volumeBar.addEventListener("input", () => bar._handlers?.setVolume(Number(volumeBar.value)));
+                loopButton.addEventListener("click", () => bar._handlers?.toggleLoop());
+                closeButton.addEventListener("click", () => bar._handlers?.close());
+            }
 
-                let activeAudio = null;
-                let activeGroup = null;
-
-                function getGroupAudios(group) {
-                    return Array.from(
-                        group.querySelectorAll(
-                            'audio[data-instrument-audio="true"]'
-                        )
-                    );
+            function getCurrentAudio() {
+                if (bar._activeGroup) {
+                    return getGroupMaster(bar._activeGroup);
                 }
+                return bar._activeAudio || null;
+            }
 
-                function getCurrentAudio() {
-                    if (activeGroup) {
-                        return activeGroup.querySelector(
-                            'audio[data-instrument-master="true"]'
-                        );
-                    }
+            function formatTime(seconds) {
+                if (!Number.isFinite(seconds)) return "0:00";
+                const minutes = Math.floor(seconds / 60);
+                const remainingSeconds = Math.floor(seconds % 60);
+                return minutes + ":" +
+                    String(remainingSeconds).padStart(2, "0");
+            }
 
-                    return activeAudio;
-                }
+            // グループ全体の音量を変更
+            function setGroupVolume(group, value) {
+                const volume = Math.max(0, Math.min(1, Number(value)));
+                const master = getGroupMaster(group);
+                if (!master) return;
 
-                function formatTime(seconds) {
-                    if (!Number.isFinite(seconds)) return "0:00";
+                group._masterVolume = volume;
+                master.volume = volume;
 
-                    const minutes = Math.floor(seconds / 60);
-                    const remainingSeconds = Math.floor(seconds % 60);
+                getGroupAudios(group).forEach(audio => {
+                    if (audio === master) return;
 
-                    return minutes + ":" +
-                        String(remainingSeconds).padStart(2, "0");
-                }
+                    const isEnabled =
+                        audio.dataset.instrumentEnabled === "true";
+                    const nodes = getInstrumentAudioGraph(audio);
+                    nodes.gain.gain.value =
+                        isEnabled ? volume : 0;
+                });
+            }
 
-                // グループ全体の音量を変更
-                function setGroupVolume(group, value) {
+            function updateBar() {
+                const audio = getCurrentAudio();
+                if (!audio) return;
 
-                    const volume = Math.max(0, Math.min(1, Number(value)));
+                const fileNameLabel = bar.querySelector('[data-role="label"]');
+                const playButton = bar.querySelector('[data-role="play"]');
+                const seekBar = bar.querySelector('[data-role="seek"]');
+                const timeLabel = bar.querySelector('[data-role="time"]');
+                const volumeBar = bar.querySelector('[data-role="volume"]');
+                const loopButton = bar.querySelector('[data-role="loop"]');
 
-                    const master = group.querySelector(
-                        'audio[data-instrument-master="true"]'
-                    );
-
-                    if (!master) return;
-
-                    group._masterVolume = volume;
-                    master.volume = volume;
-
-                    const audios = getGroupAudios(group);
-
-                    audios.forEach(audio => {
-
-                        if (audio === master) return;
-
-                        const isEnabled =
-                            audio.dataset.instrumentEnabled === "true";
-
-                        const nodes = getInstrumentAudioGraph(audio);
-
-                        nodes.gain.gain.value =
-                            isEnabled ? volume : 0;
-                    });
-                }
-
-                function updateBar() {
-                    const audio = getCurrentAudio();
-
-                    if (!audio) return;
-
-                    const duration = audio.duration;
-                    const currentTime = audio.currentTime;
-
-                    seekBar.value =
-                        Number.isFinite(duration) && duration > 0
-                            ? String(currentTime / duration * 1000)
-                            : "0";
-
-                    timeLabel.textContent =
-                        formatTime(currentTime) + " / " + formatTime(duration);
-
-                    playButton.textContent = audio.paused ? "▶" : "⏸";
-
-                    volumeBar.value = String(
-                        activeGroup
-                            ? activeGroup._masterVolume ?? 1
-                            : audio.volume
-                    );
-
-                    loopButton.style.backgroundColor =
-                        audio.loop ? "#1677ff" : "white";
-
-                    loopButton.style.color =
-                        audio.loop ? "white" : "black";
-
-                    loopButton.setAttribute(
-                        "aria-pressed",
-                        String(audio.loop)
-                    );
-                }
-
-                function showAudio(audio) {
-                    activeAudio = audio;
-                    activeGroup = null;
-
+                if (bar._activeGroup) {
+                    fileNameLabel.textContent =
+                        bar._activeGroup.dataset.groupName || "複数音源";
+                } else {
                     const source = audio.currentSrc || audio.src;
-
                     try {
                         fileNameLabel.textContent = decodeURIComponent(
                             source.split("/").pop().split("?")[0]
                         );
-                    } catch {
+                    } catch (error) {
                         fileNameLabel.textContent =
                             source.split("/").pop().split("?")[0];
                     }
-
-                    fileNameLabel.title = fileNameLabel.textContent;
-                    playbackBar.style.display = "flex";
-
-                    updateBar();
                 }
+                fileNameLabel.title = fileNameLabel.textContent;
 
-                function showGroup(group) {
-                    activeAudio = null;
-                    activeGroup = group;
+                const duration = audio.duration;
+                const currentTime = audio.currentTime;
 
-                    fileNameLabel.textContent =
-                        group.dataset.groupName || "複数音源";
+                seekBar.value =
+                    Number.isFinite(duration) && duration > 0
+                        ? String(currentTime / duration * 1000)
+                        : "0";
 
-                    fileNameLabel.title = fileNameLabel.textContent;
-                    playbackBar.style.display = "flex";
+                timeLabel.textContent =
+                    formatTime(currentTime) + " / " + formatTime(duration);
 
-                    updateBar();
-                }
+                playButton.textContent = audio.paused ? "▶" : "⏸";
 
-                function hideBar() {
-                    activeAudio = null;
-                    activeGroup = null;
-                    playbackBar.style.display = "none";
-                }
+                volumeBar.value = String(
+                    bar._activeGroup
+                        ? bar._activeGroup._masterVolume ?? 1
+                        : audio.volume
+                );
 
+                loopButton.style.backgroundColor =
+                    audio.loop ? "#1677ff" : "white";
+                loopButton.style.color =
+                    audio.loop ? "white" : "black";
+                loopButton.setAttribute(
+                    "aria-pressed",
+                    String(audio.loop)
+                );
+            }
 
+            function showAudio(audio) {
+                bar._activeAudio = audio;
+                bar._activeGroup = null;
+                bar.style.display = "flex";
+                updateBar();
+            }
 
-                // マスター音源に追加音源を同期
-                async function synchronizeGroup(group, targetTime, resume = true) {
+            function showGroup(group) {
+                bar._activeAudio = null;
+                bar._activeGroup = group;
+                bar.style.display = "flex";
+                updateBar();
+            }
 
-                    const audios = getGroupAudios(group);
+            function hideBar() {
+                bar._activeAudio = null;
+                bar._activeGroup = null;
+                bar.style.display = "none";
+            }
 
-                    const master = group.querySelector(
-                        'audio[data-instrument-master="true"]'
-                    );
+            // マスター音源に追加音源を同期
+            async function synchronizeGroup(group, targetTime, resume = true) {
+                const master = getGroupMaster(group);
+                if (!master) return false;
 
-                    if (!master) return false;
+                const others = getGroupAudios(group)
+                    .filter(audio => audio !== master);
+                const actualTarget = Math.max(0, targetTime);
 
-                    const others = audios.filter(audio => audio !== master);
+                others.forEach(audio => {
+                    audio.loop = master.loop;
+                    audio.playbackRate = 1;
+                    try {
+                        audio.currentTime = actualTarget;
+                    } catch (error) { }
+                });
 
-                    group._seekVersion = (group._seekVersion || 0) + 1;
-                    const version = group._seekVersion;
-
-                    await Promise.all(
-                        others.map(audio => waitForMetadata(audio))
-                    );
-
-                    if (!group.isConnected) return false;
-                    if (version !== group._seekVersion) return false;
-
-                    const actualTarget = Math.max(0, targetTime);
-
-                    await Promise.all(
-                        others.map(audio => seekAudio(audio, actualTarget))
-                    );
-
-                    if (version !== group._seekVersion) return false;
-
+                if (resume && !master.paused && !master.seeking) {
                     others.forEach(audio => {
-                        audio.loop = master.loop;
-                        audio.playbackRate = 1;
-                    });
-
-                    if (resume && !master.paused && !master.seeking) {
-
-                        const results = await Promise.allSettled(
-                            others.map(audio => audio.play())
-                        );
-
-                        results.forEach((result, index) => {
-                            if (result.status === "rejected") {
-                                console.error(
-                                    "追加音源の再生に失敗:",
-                                    others[index].currentSrc,
-                                    result.reason
-                                );
-                            }
-                        });
-                    }
-
-                    updateBar();
-                    return true;
-                }
-
-                // グループ以外の音源を停止
-                function stopOtherAudio(group) {
-                    document.querySelectorAll("audio").forEach(audio => {
-                        if (!group.contains(audio)) {
-                            audio.pause();
-                            audio.currentTime = 0;
-                        }
+                        audio.play().catch(() => { });
                     });
                 }
 
-                // グループ全体を再生
-                async function playGroup(group, sourceAudio) {
+                updateBar();
+                return true;
+            }
 
-                    const audios = getGroupAudios(group);
+            // グループ全体を再生
+            async function playGroup(group, sourceAudio) {
+                const master = getGroupMaster(group);
+                if (!master) return;
 
-                    const master = group.querySelector(
-                        'audio[data-instrument-master="true"]'
-                    );
+                showGroup(group);
+                stopOtherAudio(group);
 
-                    if (!master || audios.length === 0) return;
-                    if (group._starting) return;
-
-                    showGroup(group);
-                    stopOtherAudio(group);
-
-                    group._starting = true;
-                    group._seekVersion = (group._seekVersion || 0) + 1;
-
-                    group._stopSync?.();
-
-                    try {
-
-                        await getInstrumentAudioGraph(master).context.resume();
-
-                        await Promise.all(
-                            audios.map(audio => waitForMetadata(audio))
-                        );
-
-                        audios.forEach(audio => {
-                            audio.pause();
-                            audio.playbackRate = 1;
-                        });
-
-                        if (sourceAudio && sourceAudio !== master) {
-                            await seekAudio(master, sourceAudio.currentTime);
-                        }
-
-                        const targetTime = master.currentTime;
-
-                        await Promise.all(
-                            audios
-                                .filter(audio => audio !== master)
-                                .map(audio => seekAudio(audio, targetTime))
-                        );
-
-                        audios.forEach(audio => {
-                            audio.loop = master.loop;
-                        });
-
-                        const results = await Promise.allSettled(
-                            audios.map(audio => audio.play())
-                        );
-
-                        results.forEach((result, index) => {
-                            if (result.status === "rejected") {
-                                console.error(
-                                    "音源の再生に失敗:",
-                                    audios[index].currentSrc,
-                                    result.reason
-                                );
-                            }
-                        });
-
-                    } catch (error) {
-                        console.error(
-                            "楽器別音源の再生準備に失敗:",
-                            error
-                        );
-                    } finally {
-
-                        group._starting = false;
-
-                        if (!master.paused) {
-                            group._startSync?.();
-                        }
-
-                        updateBar();
-                    }
+                if (sourceAudio && sourceAudio !== master) {
+                    master.currentTime = sourceAudio.currentTime;
                 }
 
-                // マスターの再生ボタンから直接再生された場合
-                async function startOthersFromMaster(group) {
+                group._syncSuspended = false;
+                await master.play().catch(() => { });
+                group._startSync?.();
+                updateBar();
+            }
 
-                    if (group._starting) return;
+            // マスターの再生ボタンから直接再生された場合
+            async function startOthersFromMaster(group) {
+                const master = getGroupMaster(group);
+                if (!master || master.paused) return;
 
-                    const audios = getGroupAudios(group);
+                showGroup(group);
+                stopOtherAudio(group);
+                group._syncSuspended = false;
+                group._startSync?.();
+                updateBar();
+            }
 
-                    const master = group.querySelector(
-                        'audio[data-instrument-master="true"]'
-                    );
+            // グループ全体を一時停止
+            function pauseGroup(group) {
+                group._stopSync?.();
 
-                    if (!master || master.paused) return;
+                getGroupAudios(group).forEach(audio => {
+                    audio.pause();
+                    audio.playbackRate = 1;
+                });
 
-                    group._starting = true;
-                    group._seekVersion = (group._seekVersion || 0) + 1;
+                updateBar();
+            }
 
-                    group._stopSync?.();
+            bar.updateBar = updateBar;
+            bar.setActiveAudio = showAudio;
+            bar.setActiveGroup = showGroup;
+            bar.hideBar = hideBar;
+            bar.getActiveAudio = () => bar._activeAudio || null;
+            bar.getActiveGroup = () => bar._activeGroup || null;
+            bar.playGroup = playGroup;
+            bar.pauseGroup = pauseGroup;
+            bar.synchronizeGroup = synchronizeGroup;
+            bar.startOthersFromMaster = startOthersFromMaster;
+            bar.setGroupVolume = setGroupVolume;
 
-                    showGroup(group);
-                    stopOtherAudio(group);
-
-                    try {
-
-                        await getInstrumentAudioGraph(master).context.resume();
-
-                        const others = audios.filter(audio => audio !== master);
-
-                        await Promise.all(
-                            others.map(audio => waitForMetadata(audio))
-                        );
-
-                        if (master.paused) return;
-
-                        const targetTime = master.currentTime;
-
-                        await Promise.all(
-                            others.map(audio => {
-                                audio.pause();
-                                audio.playbackRate = 1;
-                                return seekAudio(audio, targetTime);
-                            })
-                        );
-
-                        if (master.paused) return;
-
-                        others.forEach(audio => {
-                            audio.loop = master.loop;
-                        });
-
-                        const results = await Promise.allSettled(
-                            others.map(audio => audio.play())
-                        );
-
-                        results.forEach((result, index) => {
-                            if (result.status === "rejected") {
-                                console.error(
-                                    "追加音源の再生に失敗:",
-                                    others[index].currentSrc,
-                                    result.reason
-                                );
-                            }
-                        });
-
-                    } catch (error) {
-                        console.error("追加音源の同期に失敗:", error);
-                    } finally {
-
-                        group._starting = false;
-
-                        if (!master.paused) {
-                            group._startSync?.();
-                        }
-
-                        updateBar();
-                    }
-                }
-
-                // グループ全体を一時停止
-                function pauseGroup(group) {
-
-                    group._stopSync?.();
-
-                    getGroupAudios(group).forEach(audio => {
-                        audio.pause();
-                        audio.playbackRate = 1;
-                    });
-
-                    updateBar();
-                }
-
-                // 固定バーの再生・一時停止
-                playButton.addEventListener("click", () => {
-
-                    if (activeGroup) {
-
-                        const master = activeGroup.querySelector(
-                            'audio[data-instrument-master="true"]'
-                        );
-
+            bar._handlers = {
+                togglePlay() {
+                    if (bar._activeGroup) {
+                        const master = getGroupMaster(bar._activeGroup);
                         if (!master) return;
 
                         if (master.paused) {
-                            playGroup(activeGroup, master);
+                            playGroup(bar._activeGroup, master);
                         } else {
-                            pauseGroup(activeGroup);
+                            pauseGroup(bar._activeGroup);
                         }
-
                         return;
                     }
 
-                    if (!activeAudio) return;
+                    const audio = bar._activeAudio;
+                    if (!audio) return;
 
-                    if (activeAudio.paused) {
-                        activeAudio.play().catch(error => {
+                    if (audio.paused) {
+                        audio.play().catch(error => {
                             if (error.name !== "AbortError") {
                                 console.error(error);
                             }
                         });
                     } else {
-                        activeAudio.dataset.pausedFromFloatingBar = "true";
-                        activeAudio.pause();
+                        audio.dataset.pausedFromFloatingBar = "true";
+                        audio.pause();
                         updateBar();
                     }
-                });
-
-                // 固定バーのシーク
-                seekBar.addEventListener("input", () => {
-
+                },
+                seek(value) {
                     const audio = getCurrentAudio();
-
                     if (!audio || !Number.isFinite(audio.duration)) return;
-
-                    const newTime =
-                        Number(seekBar.value) / 1000 * audio.duration;
-
-                    audio.currentTime = newTime;
-
+                    audio.currentTime = value / 1000 * audio.duration;
                     updateBar();
-                });
-
-                // 固定バーの音量
-                volumeBar.addEventListener("input", () => {
-
-                    const volume = Number(volumeBar.value);
-
-                    if (activeGroup) {
-                        setGroupVolume(activeGroup, volume);
-                    } else if (activeAudio) {
-                        activeAudio.volume = volume;
+                },
+                setVolume(value) {
+                    if (bar._activeGroup) {
+                        setGroupVolume(bar._activeGroup, value);
+                    } else if (bar._activeAudio) {
+                        bar._activeAudio.volume =
+                            Math.max(0, Math.min(1, Number(value)));
                     }
-                });
-
-                // 固定バーのループ
-                loopButton.addEventListener("click", () => {
-
-                    const audios = activeGroup
-                        ? getGroupAudios(activeGroup)
-                        : activeAudio ? [activeAudio] : [];
-
-                    if (audios.length === 0) return;
-
-                    const newLoop = !audios[0].loop;
-
-                    audios.forEach(audio => {
-                        audio.loop = newLoop;
-                    });
-
                     updateBar();
-                });
-
-                // 固定バーを閉じる
-                closeButton.addEventListener("click", () => {
-
-                    const audios = activeGroup
-                        ? getGroupAudios(activeGroup)
-                        : activeAudio ? [activeAudio] : [];
-
-                    const group = activeGroup;
-
-                    hideBar();
-
-                    if (group) {
+                },
+                toggleLoop() {
+                    if (bar._activeGroup) {
+                        const audios = getGroupAudios(bar._activeGroup);
+                        if (audios.length === 0) return;
+                        const newLoop = !audios[0].loop;
+                        audios.forEach(audio => {
+                            audio.loop = newLoop;
+                        });
+                    } else if (bar._activeAudio) {
+                        bar._activeAudio.loop = !bar._activeAudio.loop;
+                    }
+                    updateBar();
+                },
+                close() {
+                    if (bar._activeGroup) {
+                        const group = bar._activeGroup;
+                        hideBar();
                         group._stopSync?.();
-                    }
-
-                    audios.forEach(audio => {
+                        getGroupAudios(group).forEach(audio => {
+                            audio.pause();
+                            audio.currentTime = 0;
+                            audio.playbackRate = 1;
+                        });
+                    } else if (bar._activeAudio) {
+                        const audio = bar._activeAudio;
+                        hideBar();
                         audio.pause();
                         audio.currentTime = 0;
                         audio.playbackRate = 1;
-                    });
-                });
+                    } else {
+                        hideBar();
+                    }
+                }
+            };
 
-                // 外部から使用する関数
-                playbackBar.updateBar = updateBar;
-                playbackBar.setActiveAudio = showAudio;
-                playbackBar.setActiveGroup = showGroup;
-                playbackBar.hideBar = hideBar;
-                playbackBar.getActiveAudio = () => activeAudio;
-                playbackBar.getActiveGroup = () => activeGroup;
-                playbackBar.playGroup = playGroup;
-                playbackBar.pauseGroup = pauseGroup;
-                playbackBar.synchronizeGroup = synchronizeGroup;
-                playbackBar.startOthersFromMaster = startOthersFromMaster;
-                playbackBar.setGroupVolume = setGroupVolume;
-            }
-
-            const bar = document.getElementById("floating-audio-player");
-
-            // 楽器別プレーヤーを初期化
+            // ---------- 楽器別プレーヤー ----------
             container.querySelectorAll(".instrument-player").forEach(group => {
-
-
-
                 if (group.dataset.initialized === "true") return;
 
-                const audios = Array.from(
-                    group.querySelectorAll(
-                        'audio[data-instrument-audio="true"]'
-                    )
-                );
-
+                const audios = getGroupAudios(group);
                 if (audios.length === 0) return;
 
                 audios.forEach(audio => {
-
                     const log = event => {
                         console.log(
                             `[音源イベント: ${event.type}]`,
@@ -2123,10 +1929,10 @@
                     ].forEach(eventName => {
                         audio.addEventListener(eventName, log);
                     });
-
                 });
 
                 const masterAudio = audios[0];
+                const slaves = audios.slice(1);
 
                 group.dataset.initialized = "true";
 
@@ -2164,9 +1970,38 @@
                     masterWrapper.style.setProperty("white-space", "normal", "important");
                 }
 
+                function setEnabled(audio, index, enabled) {
+                    audio.dataset.instrumentEnabled = String(enabled);
+
+                    const nodes = getInstrumentAudioGraph(audio);
+                    if (audio === masterAudio) {
+                        nodes.gain.gain.value = enabled ? 1 : 0;
+                    } else {
+                        nodes.gain.gain.value =
+                            enabled ? group._masterVolume : 0;
+                    }
+
+                    const onButton = group.querySelector(
+                        '[data-instrument-on="' + index + '"]'
+                    );
+                    const offButton = group.querySelector(
+                        '[data-instrument-off="' + index + '"]'
+                    );
+
+                    if (onButton) {
+                        onButton.style.backgroundColor = enabled ? "#1677ff" : "#eee";
+                        onButton.style.color = enabled ? "white" : "black";
+                        onButton.setAttribute("aria-pressed", String(enabled));
+                    }
+                    if (offButton) {
+                        offButton.style.backgroundColor = enabled ? "#eee" : "#1677ff";
+                        offButton.style.color = enabled ? "black" : "white";
+                        offButton.setAttribute("aria-pressed", String(!enabled));
+                    }
+                }
+
                 // 各音源にGainNodeを設定
                 audios.forEach((audio, index) => {
-
                     audio.loop = false;
                     audio.playbackRate = 1;
                     audio.preload = "metadata";
@@ -2176,96 +2011,39 @@
                         audio.preservesPitch = true;
                     }
 
+                    if (audio !== masterAudio) {
+                        audio.controls = false;
+                        audio.style.display = "none";
+                    }
+
                     const initiallyEnabled =
                         audio.dataset.instrumentEnabled !== undefined
                             ? audio.dataset.instrumentEnabled === "true"
                             : index !== 0;
 
-                    audio.dataset.instrumentEnabled =
-                        String(initiallyEnabled);
-
-                    const nodes = getInstrumentAudioGraph(audio);
-
-                    if (audio === masterAudio) {
-                        nodes.gain.gain.value = initiallyEnabled ? 1 : 0;
-                    } else {
-                        nodes.gain.gain.value =
-                            initiallyEnabled ? group._masterVolume : 0;
-
-                        audio.controls = false;
-                        audio.style.display = "none";
-                    }
+                    setEnabled(audio, index, initiallyEnabled);
 
                     const onButton = group.querySelector(
                         '[data-instrument-on="' + index + '"]'
                     );
-
                     const offButton = group.querySelector(
                         '[data-instrument-off="' + index + '"]'
                     );
 
-                    function updateMuteButtons() {
-
-                        const isOn =
-                            audio.dataset.instrumentEnabled === "true";
-
-                        if (onButton) {
-                            onButton.style.backgroundColor =
-                                isOn ? "#1677ff" : "#eee";
-
-                            onButton.style.color =
-                                isOn ? "white" : "black";
-
-                            onButton.setAttribute(
-                                "aria-pressed",
-                                String(isOn)
-                            );
-                        }
-
-                        if (offButton) {
-                            offButton.style.backgroundColor =
-                                !isOn ? "#1677ff" : "#eee";
-
-                            offButton.style.color =
-                                !isOn ? "white" : "black";
-
-                            offButton.setAttribute(
-                                "aria-pressed",
-                                String(!isOn)
-                            );
-                        }
-                    }
-
                     if (onButton) {
                         onButton.addEventListener("click", () => {
-
-                            audio.dataset.instrumentEnabled = "true";
-
-                            nodes.gain.gain.value =
-                                audio === masterAudio
-                                    ? 1
-                                    : group._masterVolume;
-
-                            updateMuteButtons();
+                            setEnabled(audio, index, true);
                         });
                     }
-
                     if (offButton) {
                         offButton.addEventListener("click", () => {
-
-                            audio.dataset.instrumentEnabled = "false";
-                            nodes.gain.gain.value = 0;
-
-                            updateMuteButtons();
+                            setEnabled(audio, index, false);
                         });
                     }
-
-                    updateMuteButtons();
                 });
 
                 // 全部ON・全部OFFボタン
                 const allControlWrapper = document.createElement("div");
-
                 Object.assign(allControlWrapper.style, {
                     display: "flex",
                     gap: "8px",
@@ -2294,69 +2072,10 @@
                 });
 
                 allOnButton.addEventListener("click", () => {
-
-                    audios.forEach((audio, index) => {
-
-                        audio.dataset.instrumentEnabled = "true";
-
-                        const nodes = getInstrumentAudioGraph(audio);
-
-                        nodes.gain.gain.value =
-                            audio === masterAudio
-                                ? 1
-                                : group._masterVolume;
-
-                        const onButton = group.querySelector(
-                            '[data-instrument-on="' + index + '"]'
-                        );
-
-                        const offButton = group.querySelector(
-                            '[data-instrument-off="' + index + '"]'
-                        );
-
-                        if (onButton) {
-                            onButton.style.backgroundColor = "#1677ff";
-                            onButton.style.color = "white";
-                            onButton.setAttribute("aria-pressed", "true");
-                        }
-
-                        if (offButton) {
-                            offButton.style.backgroundColor = "#eee";
-                            offButton.style.color = "black";
-                            offButton.setAttribute("aria-pressed", "false");
-                        }
-                    });
+                    audios.forEach((audio, index) => setEnabled(audio, index, true));
                 });
-
                 allOffButton.addEventListener("click", () => {
-
-                    audios.forEach((audio, index) => {
-
-                        audio.dataset.instrumentEnabled = "false";
-
-                        const nodes = getInstrumentAudioGraph(audio);
-                        nodes.gain.gain.value = 0;
-
-                        const onButton = group.querySelector(
-                            '[data-instrument-on="' + index + '"]'
-                        );
-
-                        const offButton = group.querySelector(
-                            '[data-instrument-off="' + index + '"]'
-                        );
-
-                        if (onButton) {
-                            onButton.style.backgroundColor = "#eee";
-                            onButton.style.color = "black";
-                            onButton.setAttribute("aria-pressed", "false");
-                        }
-
-                        if (offButton) {
-                            offButton.style.backgroundColor = "#1677ff";
-                            offButton.style.color = "white";
-                            offButton.setAttribute("aria-pressed", "true");
-                        }
-                    });
+                    audios.forEach((audio, index) => setEnabled(audio, index, false));
                 });
 
                 allControlWrapper.append(allOnButton, allOffButton);
@@ -2364,16 +2083,13 @@
 
                 // マスター音源の音量変更を追加音源に反映
                 masterAudio.addEventListener("volumechange", () => {
-
                     group._masterVolume = masterAudio.volume;
 
                     audios.forEach(audio => {
-
                         if (audio === masterAudio) return;
 
                         const isEnabled =
                             audio.dataset.instrumentEnabled === "true";
-
                         const nodes = getInstrumentAudioGraph(audio);
 
                         nodes.gain.gain.value =
@@ -2383,361 +2099,322 @@
                     });
 
                     if (bar.getActiveGroup() === group) {
-                        bar.updateBar();
+                        updateBar();
                     }
                 });
 
-
-
-
-                // 同期処理
-                {
-                    let syncTimer = null;
-                    let syncEnabled = false;
-
-                    function waitMetadataWithTimeout(audio) {
-                        if (audio.error || audio.readyState >= 1) {
-                            return Promise.resolve();
-                        }
-
-                        return new Promise(resolve => {
-                            const finish = () => {
-                                cleanup();
-                                resolve();
-                            };
-
-                            const timer = setTimeout(finish, 10000);
-
-                            const cleanup = () => {
-                                clearTimeout(timer);
-                                audio.removeEventListener("loadedmetadata", finish);
-                                audio.removeEventListener("error", finish);
-                            };
-
-                            audio.addEventListener("loadedmetadata", finish, { once: true });
-                            audio.addEventListener("error", finish, { once: true });
-
-                            if (audio.networkState === HTMLMediaElement.NETWORK_EMPTY) {
-                                audio.load();
-                            }
-                        });
-                    }
-
-                    function seekWithTimeout(audio, targetTime) {
-                        let target = Math.max(0, targetTime);
-
-                        if (Number.isFinite(audio.duration) && audio.duration > 0) {
-                            target = Math.min(target, Math.max(0, audio.duration - 0.05));
-                        }
-
-                        if (Math.abs(audio.currentTime - target) < 0.015) {
-                            return Promise.resolve();
-                        }
-
-                        return new Promise(resolve => {
-                            const finish = () => {
-                                cleanup();
-                                resolve();
-                            };
-
-                            const timer = setTimeout(finish, 3000);
-
-                            const cleanup = () => {
-                                clearTimeout(timer);
-                                audio.removeEventListener("seeked", finish);
-                                audio.removeEventListener("error", finish);
-                                audio.removeEventListener("emptied", finish);
-                            };
-
-                            audio.addEventListener("seeked", finish);
-                            audio.addEventListener("error", finish);
-                            audio.addEventListener("emptied", finish);
-
-                            try {
-                                audio.currentTime = target;
-                            } catch (error) {
-                                finish();
-                                return;
-                            }
-
-                            if (!audio.seeking) {
-                                finish();
-                            }
-                        });
-                    }
-
-                    async function restartTrack(audio) {
-                        if (audio._syncRestarting) return;
-
-                        const now = performance.now();
-                        if (now < (audio._syncRetryAfter || 0)) return;
-
-                        if (
-                            Number.isFinite(audio.duration) &&
-                            audio.duration > 0 &&
-                            !masterAudio.loop &&
-                            masterAudio.currentTime >= audio.duration - 0.05
-                        ) {
-                            return;
-                        }
-
-                        audio._syncRestarting = true;
-                        audio._syncRetryAfter = now + 2000;
-
-                        try {
-                            audio.preload = "auto";
-
-                            await Promise.race([
-                                getInstrumentAudioGraph(audio).context.resume().catch(() => { }),
-                                new Promise(resolve => setTimeout(resolve, 1000))
-                            ]);
-
-                            await waitMetadataWithTimeout(audio);
-
-                            if (!syncEnabled || masterAudio.paused || masterAudio.seeking) return;
-
-                            if (Math.abs(masterAudio.currentTime - audio.currentTime) > 0.08) {
-                                await seekWithTimeout(audio, masterAudio.currentTime);
-                            }
-
-                            if (!syncEnabled || masterAudio.paused) return;
-
-                            audio.playbackRate = 1;
-
-                            await Promise.race([
-                                audio.play(),
-                                new Promise(resolve => setTimeout(resolve, 4000))
-                            ]);
-
-                            audio._syncLastObservedTime = audio.currentTime;
-                            audio._syncLastProgressAt = performance.now();
-
-                        } catch (error) {
-                            if (error.name !== "AbortError") {
-                                console.error(
-                                    "停止した追加音源の再開に失敗:",
-                                    audio.currentSrc,
-                                    error
-                                );
-                            }
-                            audio._syncRetryAfter = performance.now() + 3000;
-
-                        } finally {
-                            audio._syncRestarting = false;
-                        }
-                    }
-
-                    function forceSync() {
-                        if (!syncEnabled || masterAudio.paused || masterAudio.seeking || masterAudio.ended) return;
-
-                        const now = performance.now();
-                        const masterTime = masterAudio.currentTime;
-
-                        audios.forEach(audio => {
-                            if (audio === masterAudio) return;
-
-                            if (audio.paused || audio.ended) {
-                                restartTrack(audio);
-                                return;
-                            }
-
-                            if (audio.seeking) return;
-
-                            const lastObserved = audio._syncLastObservedTime;
-
-                            if (
-                                lastObserved === undefined ||
-                                Math.abs(audio.currentTime - lastObserved) > 0.01
-                            ) {
-                                audio._syncLastObservedTime = audio.currentTime;
-                                audio._syncLastProgressAt = now;
-                            } else if (now - (audio._syncLastProgressAt || now) > 3000) {
-                                audio._syncLastProgressAt = now;
-                                restartTrack(audio);
-                                return;
-                            }
-
-                            if (audio.readyState < 2) return;
-
-                            const difference = masterTime - audio.currentTime;
-                            const absDifference = Math.abs(difference);
-
-                            if (absDifference < 0.025) {
-                                audio.playbackRate = 1;
-                            } else if (absDifference <= 0.4) {
-                                audio.playbackRate = Math.max(
-                                    0.97,
-                                    Math.min(1.03, 1 + difference * 0.25)
-                                );
-                            } else if (
-                                audio.readyState >= 3 &&
-                                now - (audio._syncLastSeekAt || 0) > 2000
-                            ) {
-                                audio._syncLastSeekAt = now;
-                                audio.playbackRate = 1;
-                                seekWithTimeout(audio, masterTime);
-                            }
-                        });
-                    }
-
-                    function startSync() {
-                        syncEnabled = true;
-
-                        if (group._seekWatchdog) {
-                            clearTimeout(group._seekWatchdog);
-                            group._seekWatchdog = null;
-                        }
-
-                        const now = performance.now();
-
-                        audios.forEach(audio => {
-                            audio.preload = "auto";
-                            if (audio === masterAudio) return;
-                            audio._syncLastObservedTime = audio.currentTime;
-                            audio._syncLastProgressAt = now;
-                        });
-
-                        if (syncTimer !== null) return;
-
-                        syncTimer = setInterval(() => {
-                            if (!group.isConnected) {
-                                clearInterval(syncTimer);
-                                syncTimer = null;
-                                syncEnabled = false;
-                                return;
-                            }
-
-                            forceSync();
-                        }, 250);
-                    }
-
-                    function stopSync() {
-                        syncEnabled = false;
-                        group._syncVersion = (group._syncVersion || 0) + 1;
-
-                        audios.forEach(audio => {
-                            audio.playbackRate = 1;
-                        });
-                    }
-
-                    function scheduleSyncWatchdog() {
-                        if (group._seekWatchdog) {
-                            clearTimeout(group._seekWatchdog);
-                        }
-
-                        group._seekWatchdog = setTimeout(() => {
-                            group._seekWatchdog = null;
-                            if (group.isConnected && !masterAudio.paused && !masterAudio.ended) {
-                                startSync();
-                            }
-                        }, 4000);
-                    }
-
-                    group._startSync = startSync;
-                    group._stopSync = stopSync;
-
-                    masterAudio.addEventListener("play", () => {
-
-                        if (group._starting) return;
-
-                        scheduleSyncWatchdog();
-                        bar.startOthersFromMaster(group);
-                    });
-
-                    masterAudio.addEventListener("pause", () => {
-
-                        stopSync();
-
-                        audios.forEach(audio => {
-                            if (audio !== masterAudio) {
-                                audio.pause();
-                                audio.playbackRate = 1;
-                            }
-                        });
-
-                        if (bar.getActiveGroup() === group) {
-                            bar.updateBar();
-                        }
-                    });
-
-                    masterAudio.addEventListener("seeking", () => {
-
-                        group._seekVersion = (group._seekVersion || 0) + 1;
-
-                        stopSync();
-
-                        audios.forEach(audio => {
-                            if (audio !== masterAudio) {
-                                audio.pause();
-                            }
-                        });
-
-                        scheduleSyncWatchdog();
-                    });
-
-                    masterAudio.addEventListener("seeked", async () => {
-
-                        try {
-
-                            await Promise.race([
-                                bar.synchronizeGroup(
-                                    group,
-                                    masterAudio.currentTime,
-                                    true
-                                ),
-                                new Promise(resolve => setTimeout(resolve, 4000))
-                            ]);
-
-                        } catch (error) {
-                            console.error(
-                                "シーク後の同期に失敗:",
-                                error
-                            );
-                        } finally {
-                            if (!masterAudio.paused && !masterAudio.ended) {
-                                startSync();
-                            }
-                            bar.updateBar();
-                        }
-                    });
-
-                    masterAudio.addEventListener("timeupdate", () => {
-
-                        if (bar.getActiveGroup() === group) {
-                            bar.updateBar();
-                        }
-                    });
-
-                    masterAudio.addEventListener("ended", () => {
-
-                        stopSync();
-
-                        audios.forEach(audio => {
-                            if (audio !== masterAudio) {
-                                audio.pause();
-                                audio.playbackRate = 1;
-                            }
-                        });
-
-                        if (bar.getActiveGroup() === group) {
-                            bar.hideBar();
-                        }
-                    });
-
+                // 残りの音源をマスターの時刻に戻す。これだけが同期処理。
+                function trackLabel(audio) {
+                    const index = audios.indexOf(audio);
+                    const source =
+                        audio.currentSrc ||
+                        audio.querySelector("source")?.src ||
+                        audio.src ||
+                        "";
+                    let fileName = source.split("/").pop().split("?")[0];
+                    try {
+                        fileName = decodeURIComponent(fileName);
+                    } catch (error) { }
+                    return {
+                        group: group.dataset.groupName || "複数音源",
+                        index: index,
+                        file: fileName,
+                        src: source
+                    };
                 }
-                
+
+                function trackState(audio) {
+                    const nodes = getInstrumentAudioGraph(audio);
+                    const buffered = [];
+                    for (let i = 0; i < audio.buffered.length; i++) {
+                        buffered.push([
+                            Number(audio.buffered.start(i).toFixed(2)),
+                            Number(audio.buffered.end(i).toFixed(2))
+                        ]);
+                    }
+                    return {
+                        ...trackLabel(audio),
+                        masterTime: Number(masterAudio.currentTime.toFixed(2)),
+                        trackTime: Number(audio.currentTime.toFixed(2)),
+                        drift: Number(
+                            (audio.currentTime - masterAudio.currentTime).toFixed(2)
+                        ),
+                        paused: audio.paused,
+                        ended: audio.ended,
+                        seeking: audio.seeking,
+                        readyState: audio.readyState,
+                        networkState: audio.networkState,
+                        enabled: audio.dataset.instrumentEnabled,
+                        gain: nodes.gain.gain.value,
+                        contextState: nodes.context.state,
+                        buffered: buffered,
+                        error: audio.error
+                            ? {
+                                code: audio.error.code,
+                                message: audio.error.message
+                            }
+                            : null
+                    };
+                }
+
+                // 停止・異常をコンソールにエラーとして出す（同じ理由は5秒に1回まで）
+                function logTrackError(audio, reason, extra) {
+                    const now = performance.now();
+                    if (!audio._lastErrorLogAt) audio._lastErrorLogAt = {};
+                    if (now - (audio._lastErrorLogAt[reason] || 0) < 5000) return;
+                    audio._lastErrorLogAt[reason] = now;
+                    console.error(
+                        "[楽器別音源エラー]",
+                        reason,
+                        trackState(audio),
+                        extra || ""
+                    );
+                }
+
+                function fixSlave(slave, force) {
+                    if (masterAudio.paused || masterAudio.ended) {
+                        slave.pause();
+                        return;
+                    }
+
+                    slave.loop = masterAudio.loop;
+
+                    if (
+                        Number.isFinite(slave.duration) &&
+                        slave.duration > 0 &&
+                        !masterAudio.loop &&
+                        masterAudio.currentTime >= slave.duration - 0.05
+                    ) {
+                        return;
+                    }
+                    const now = performance.now();
+                    const drift = Math.abs(slave.currentTime - masterAudio.currentTime);
+                    const stopped = slave.paused || slave.ended;
+
+                    if (stopped) {
+                        logTrackError(
+                            slave,
+                            slave.ended ? "endedで停止" : "pausedで停止"
+                        );
+                    }
+
+                    // 読み込みエラーで止まった音源は再読み込みしてから戻す
+                    if (slave.error) {
+                        logTrackError(slave, "media error");
+                        if (now - (slave._lastSyncReloadAt || 0) < 5000) return;
+                        slave._lastSyncReloadAt = now;
+                        console.error(
+                            "[楽器別音源エラー]",
+                            "再読み込みします",
+                            trackState(slave)
+                        );
+                        slave.load();
+                    }
+
+                    if (stopped) {
+                        if (
+                            drift > 0.05 &&
+                            !slave.seeking &&
+                            now - (slave._lastSyncSeekAt || 0) >= 1000
+                        ) {
+                            slave._lastSyncSeekAt = now;
+                            try {
+                                slave.currentTime = masterAudio.currentTime;
+                            } catch (error) {
+                                logTrackError(slave, "currentTime設定失敗", error);
+                            }
+                        }
+                        slave.play().catch(error => {
+                            logTrackError(slave, "play()失敗", {
+                                name: error.name,
+                                message: error.message
+                            });
+                        });
+                        return;
+                    }
+
+                    if (
+                        drift > 0.15 &&
+                        !slave.seeking &&
+                        slave.readyState >= 3 &&
+                        now - (slave._lastSyncSeekAt || 0) >= 2000
+                    ) {
+                        logTrackError(slave, "時刻ずれを修正");
+                        slave._lastSyncSeekAt = now;
+                        try {
+                            slave.currentTime = masterAudio.currentTime;
+                        } catch (error) {
+                            logTrackError(slave, "currentTime設定失敗", error);
+                        }
+                    }
+                }
+
+                function syncSlavesNow() {
+                    slaves.forEach(slave => fixSlave(slave, true));
+                }
+
+                function monitorSlaves() {
+                    if (group._syncSuspended) return;
+                    if (!group.isConnected) return;
+
+                    if (masterAudio.paused || masterAudio.ended) {
+                        slaves.forEach(slave => {
+                            if (!slave.paused) slave.pause();
+                        });
+                        return;
+                    }
+
+                    const context = getInstrumentAudioGraph(masterAudio).context;
+                    if (context.state === "suspended") {
+                        logTrackError(masterAudio, "AudioContextがsuspended");
+                        context.resume().catch(error => {
+                            logTrackError(masterAudio, "AudioContext再開失敗", {
+                                name: error.name,
+                                message: error.message
+                            });
+                        });
+                    }
+
+                    const now = performance.now();
+
+                    slaves.forEach(slave => {
+                        // 再生中のはずなのに時刻が進んでいない
+                        if (
+                            !slave.paused &&
+                            !slave.ended &&
+                            slave._lastMonitorAt !== undefined &&
+                            now - slave._lastMonitorAt >= 1500 &&
+                            Math.abs(slave.currentTime - slave._lastMonitorTime) < 0.05
+                        ) {
+                            logTrackError(slave, "再生中だが時刻が進んでいない");
+                        }
+                        if (
+                            slave._lastMonitorAt === undefined ||
+                            now - slave._lastMonitorAt >= 1500
+                        ) {
+                            slave._lastMonitorAt = now;
+                            slave._lastMonitorTime = slave.currentTime;
+                        }
+
+                        // ONなのにゲインが0で無音
+                        const nodes = getInstrumentAudioGraph(slave);
+                        if (
+                            slave.dataset.instrumentEnabled === "true" &&
+                            !masterAudio.muted &&
+                            group._masterVolume > 0 &&
+                            nodes.gain.gain.value === 0
+                        ) {
+                            logTrackError(slave, "ONだがゲインが0");
+                        }
+
+                        fixSlave(slave, false);
+                    });
+                }
+
+                setInterval(monitorSlaves, 500);
+
+                // 記事読み込み後など、同期と再生を再開する
+                group._startSync = () => {
+                    group._syncSuspended = false;
+                    audios.forEach(audio => {
+                        audio.preload = "auto";
+                    });
+                    if (!masterAudio.paused && !masterAudio.ended) {
+                        syncSlavesNow();
+                    }
+                };
+
+                // 記事切り替え中など、同期を一時停止する
+                group._stopSync = () => {
+                    group._syncSuspended = true;
+                    audios.forEach(audio => {
+                        audio.playbackRate = 1;
+                    });
+                };
+
+                // マスター再生中に残りが止まったらエラーとして出す
+                slaves.forEach(slave => {
+                    ["pause", "ended", "error", "stalled", "waiting", "emptied", "abort"]
+                        .forEach(eventName => {
+                            slave.addEventListener(eventName, () => {
+                                if (group._syncSuspended) return;
+                                if (masterAudio.paused || masterAudio.seeking) return;
+                                if (masterAudio.ended) return;
+                                logTrackError(slave, "イベント: " + eventName);
+                            });
+                        });
+                });
+
+                ["error", "stalled", "waiting", "emptied", "abort"]
+                    .forEach(eventName => {
+                        masterAudio.addEventListener(eventName, () => {
+                            if (masterAudio.paused && eventName !== "error") return;
+                            logTrackError(masterAudio, "マスター イベント: " + eventName);
+                        });
+                    });
+
+                masterAudio.addEventListener("play", () => {
+                    group._syncSuspended = false;
+                    audios.forEach(audio => {
+                        audio.preload = "auto";
+                    });
+                    getInstrumentAudioGraph(masterAudio).context.resume().catch(() => { });
+                    showGroup(group);
+                    stopOtherAudio(group);
+                    syncSlavesNow();
+                });
+
+                masterAudio.addEventListener("pause", () => {
+                    slaves.forEach(slave => {
+                        slave.pause();
+                        slave.playbackRate = 1;
+                    });
+
+                    if (bar.getActiveGroup() === group) {
+                        updateBar();
+                    }
+                });
+
+                masterAudio.addEventListener("seeking", () => {
+                    group._seekVersion = (group._seekVersion || 0) + 1;
+                    slaves.forEach(slave => {
+                        slave.pause();
+                    });
+                });
+
+                masterAudio.addEventListener("seeked", () => {
+                    syncSlavesNow();
+                    if (bar.getActiveGroup() === group) {
+                        updateBar();
+                    }
+                });
+
+                masterAudio.addEventListener("timeupdate", () => {
+                    if (bar.getActiveGroup() === group) {
+                        updateBar();
+                    }
+                });
+
+                masterAudio.addEventListener("ended", () => {
+                    slaves.forEach(slave => {
+                        slave.pause();
+                        slave.playbackRate = 1;
+                    });
+
+                    if (bar.getActiveGroup() === group) {
+                        hideBar();
+                    }
+                });
+
             });
-
-            // 通常の音源プレーヤーを初期化
+            // ---------- 通常の音源プレーヤーを初期化 ----------
             container.querySelectorAll("audio").forEach(audio => {
-
                 if (audio.dataset.instrumentAudio === "true") return;
                 if (audio.dataset.initialized === "true") return;
 
                 audio.dataset.initialized = "true";
 
                 const wrapper = document.createElement("div");
-
                 Object.assign(wrapper.style, {
                     display: "flex",
                     alignItems: "center",
@@ -2757,7 +2434,6 @@
                 const loopButton = document.createElement("button");
                 loopButton.type = "button";
                 loopButton.textContent = "🔁";
-
                 Object.assign(loopButton.style, {
                     cursor: "pointer",
                     padding: "5px 10px",
@@ -2766,34 +2442,28 @@
                     backgroundColor: "white",
                     color: "black"
                 });
-
                 loopButton.setAttribute("aria-pressed", "false");
 
                 loopButton.addEventListener("click", () => {
-
                     audio.loop = !audio.loop;
-
                     loopButton.style.backgroundColor =
                         audio.loop ? "#1677ff" : "white";
-
                     loopButton.style.color =
                         audio.loop ? "white" : "black";
-
                     loopButton.setAttribute(
                         "aria-pressed",
                         String(audio.loop)
                     );
 
                     if (bar.getActiveAudio() === audio) {
-                        bar.updateBar();
+                        updateBar();
                     }
                 });
 
                 wrapper.appendChild(loopButton);
 
                 audio.addEventListener("play", () => {
-
-                    bar.setActiveAudio(audio);
+                    showAudio(audio);
 
                     document.querySelectorAll("audio").forEach(otherAudio => {
                         if (otherAudio !== audio) {
@@ -2804,39 +2474,38 @@
                 });
 
                 audio.addEventListener("pause", () => {
-
                     if (bar.getActiveAudio() !== audio) return;
 
                     if (audio.dataset.pausedFromFloatingBar === "true") {
                         delete audio.dataset.pausedFromFloatingBar;
-                        bar.updateBar();
+                        updateBar();
                         return;
                     }
 
-                    bar.hideBar();
+                    hideBar();
                 });
 
                 audio.addEventListener("ended", () => {
                     if (bar.getActiveAudio() === audio) {
-                        bar.hideBar();
+                        hideBar();
                     }
                 });
 
                 audio.addEventListener("timeupdate", () => {
                     if (bar.getActiveAudio() === audio) {
-                        bar.updateBar();
+                        updateBar();
                     }
                 });
 
                 audio.addEventListener("durationchange", () => {
                     if (bar.getActiveAudio() === audio) {
-                        bar.updateBar();
+                        updateBar();
                     }
                 });
 
                 audio.addEventListener("volumechange", () => {
                     if (bar.getActiveAudio() === audio) {
-                        bar.updateBar();
+                        updateBar();
                     }
                 });
             });
