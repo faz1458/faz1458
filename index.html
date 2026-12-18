@@ -3145,12 +3145,37 @@
                     /https?:\/\/[^\s<]+/g,
                     url => {
 
-                        const match = url.match(
-                            /^(.*?)([。、．，）)】」』]*)$/
+                        let linkUrl = url;
+                        let suffix = "";
+
+                        // URLの外側にある閉じ括弧以降を切り離す
+                        // 例: (https://example.com)である
+                        //     → https://example.com と )である に分ける
+                        let depth = 0;
+
+                        for (let i = 0; i < linkUrl.length; i++) {
+                            const char = linkUrl[i];
+
+                            if (char === "(" || char === "（") {
+                                depth++;
+                            } else if (char === ")" || char === "）") {
+                                if (depth === 0) {
+                                    suffix = linkUrl.slice(i);
+                                    linkUrl = linkUrl.slice(0, i);
+                                    break;
+                                }
+
+                                depth--;
+                            }
+                        }
+
+                        // URL末尾の句読点などを切り離す
+                        const match = linkUrl.match(
+                            /^(.*?)([。、．，】」』]*)$/
                         );
 
-                        const linkUrl = match[1];
-                        const punctuation = match[2];
+                        linkUrl = match[1];
+                        suffix = match[2] + suffix;
 
                         const youtubeMatch = linkUrl.match(
                             /^https?:\/\/(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})(?:[?&].*)?$/
@@ -3168,7 +3193,7 @@
                                 'style="width:100%; aspect-ratio:16/9; border:0;" ' +
                                 'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" ' +
                                 'allowfullscreen>' +
-                                '</iframe></div>' + punctuation;
+                                '</iframe></div>' + suffix;
                         }
 
                         if (niconicoMatch) {
@@ -3178,14 +3203,15 @@
                                 niconicoMatch[1] + '" ' +
                                 'style="width:100%; aspect-ratio:16/9; border:0;" ' +
                                 'allowfullscreen>' +
-                                '</iframe></div>' + punctuation;
+                                '</iframe></div>' + suffix;
                         }
 
                         return '<a href="' + linkUrl +
                             '" target="_blank" rel="noopener noreferrer">' +
-                            linkUrl + '</a>' + punctuation;
+                            linkUrl + '</a>' + suffix;
                     }
                 );
+
 
                 // 雑記/音源 と ルート/music の両方に対応
                 formattedText = formattedText.replace(
