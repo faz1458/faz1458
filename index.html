@@ -3142,7 +3142,7 @@
 
                 // URLをリンクまたは動画に変換
                 formattedText = formattedText.replace(
-                    /https?:\/\/[^\s<]+/g,
+                    /https?:\/\/[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]+/g,
                     url => {
 
                         let linkUrl = url;
@@ -3150,7 +3150,7 @@
 
                         // URLの外側にある閉じ括弧以降を切り離す
                         // 例: (https://example.com)である
-                        //     → https://example.com と )である に分ける
+                        //     → https://example.com と ) に分ける
                         let depth = 0;
 
                         for (let i = 0; i < linkUrl.length; i++) {
@@ -3171,7 +3171,7 @@
 
                         // URL末尾の句読点などを切り離す
                         const match = linkUrl.match(
-                            /^(.*?)([。、．，】」』]*)$/
+                            /^(.*?)([.,;:!?]*)$/
                         );
 
                         linkUrl = match[1];
